@@ -216,6 +216,7 @@ export type Database = {
           ai_generated_at: string | null
           ai_summary: Json | null
           audience_departments: string[] | null
+          audience_member_ids: string[] | null
           created_at: string
           created_by: string | null
           deadline: string | null
@@ -233,6 +234,7 @@ export type Database = {
           ai_generated_at?: string | null
           ai_summary?: Json | null
           audience_departments?: string[] | null
+          audience_member_ids?: string[] | null
           created_at?: string
           created_by?: string | null
           deadline?: string | null
@@ -249,6 +251,7 @@ export type Database = {
           ai_generated_at?: string | null
           ai_summary?: Json | null
           audience_departments?: string[] | null
+          audience_member_ids?: string[] | null
           created_at?: string
           created_by?: string | null
           deadline?: string | null

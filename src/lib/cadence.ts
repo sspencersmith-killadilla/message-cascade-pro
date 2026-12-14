@@ -19,6 +19,31 @@ export function isCascadeRecipientRole(role: OrgRole, leadsTeam = false): boolea
   return role === "manager" || ((role === "admin" || role === "owner") && leadsTeam);
 }
 
+export interface AudienceMember {
+  id: string;
+  role: OrgRole;
+  leads_team?: boolean | null;
+  department?: string | null;
+}
+
+/**
+ * Who receives a cascade. Hand-picked people win; otherwise every manager
+ * (and admin who leads a team), optionally narrowed to chosen departments.
+ */
+export function resolveAudience<T extends AudienceMember>(
+  members: T[],
+  audience: { memberIds?: string[] | null; departments?: string[] | null },
+): T[] {
+  if (audience.memberIds && audience.memberIds.length > 0) {
+    const ids = new Set(audience.memberIds);
+    return members.filter((m) => ids.has(m.id));
+  }
+  const depts = audience.departments ?? [];
+  return members.filter(
+    (m) => isCascadeRecipientRole(m.role, !!m.leads_team) && (depts.length === 0 || (!!m.department && depts.includes(m.department))),
+  );
+}
+
 /** Overdue = deadline has passed (deadline day is still on time) and the manager hasn't shared it yet. */
 export function isOverdue(deadline: string | null | undefined, sharedAt: string | null, today: Date = new Date()): boolean {
   if (!deadline || sharedAt) return false;

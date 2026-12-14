@@ -6,8 +6,9 @@ import { toast } from "sonner";
 import { ArrowLeft, Archive, BellRing, Pencil, Send, Sparkles, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentOrg } from "@/hooks/use-org";
-import { cascadeQuery, withResponded } from "@/lib/queries";
-import { completionStats, isOverdue, statsByDepartment } from "@/lib/cadence";
+import { cascadeQuery, membersQuery, withResponded } from "@/lib/queries";
+import { sendWithRetry } from "@/lib/send-retry";
+import { completionStats, isOverdue, resolveAudience, statsByDepartment } from "@/lib/cadence";
 import { nudgeRecipients, sendCascade, summarizeFeedback, type CascadeSummary } from "@/lib/cascades.functions";
 import { AttachmentList } from "@/components/attachment-list";
 import { Bar, Empty, PageHeader, Stat, StatusPill } from "@/components/ui-bits";
@@ -25,6 +26,7 @@ function Detail() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { data: c, isLoading } = useQuery(cascadeQuery(id));
+  const members = useQuery({ ...membersQuery(org.org_id), enabled: c?.status === "draft" });
   const nudge = useServerFn(nudgeRecipients);
   const send = useServerFn(sendCascade);
   const summarize = useServerFn(summarizeFeedback);
@@ -38,6 +40,9 @@ function Detail() {
   const depts = statsByDepartment(recips);
   const overdue = recips.filter((r) => isOverdue(c.deadline, r.shared_at));
   const summary = c.ai_summary as CascadeSummary | null;
+  const picked = c.audience_member_ids?.length ?? 0;
+  const audienceLabel = picked ? `${picked} picked ${picked === 1 ? "person" : "people"}` : c.audience_departments?.length ? c.audience_departments.join(", ") : "All managers";
+  const willReceive = c.status === "draft" ? resolveAudience(members.data ?? [], { memberIds: c.audience_member_ids, departments: c.audience_departments }) : [];
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["cascade", id] });
     qc.invalidateQueries({ queryKey: ["cascades"] });
@@ -61,14 +66,14 @@ function Detail() {
       <Link to="/app/cascades" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Cascades</Link>
       <PageHeader
         title={c.title}
-        subtitle={`${c.sent_at ? `Sent ${c.sent_at.slice(0, 10)}` : "Draft"}${c.deadline ? ` · Share by ${c.deadline}` : ""}${c.audience_departments?.length ? ` · ${c.audience_departments.join(", ")}` : " · All managers"}`}
+        subtitle={`${c.sent_at ? `Sent ${c.sent_at.slice(0, 10)}` : "Draft"}${c.deadline ? ` · Share by ${c.deadline}` : ""}${` · ${audienceLabel}`}`}
         actions={
           <>
             <StatusPill status={c.status} />
             {c.status === "draft" && (
               <>
                 <Button variant="outline" asChild><Link to="/app/cascades/new" search={{ id: c.id }}><Pencil /> Edit</Link></Button>
-                <Button disabled={!!busy} onClick={() => run("send", async () => { const r = await send({ data: { cascade_id: c.id } }); toast.success(`Sent to ${r.recipients} managers`); })}><Send /> Send</Button>
+                <Button disabled={!!busy || (members.isSuccess && willReceive.length === 0)} onClick={() => run("send", async () => { const r = await sendWithRetry(() => send({ data: { cascade_id: c.id } })); toast.success(r.recipients == null ? "Sent" : `Sent to ${r.recipients} ${r.recipients === 1 ? "person" : "people"}`); })}><Send /> {busy === "send" ? "Sending…" : "Send"}</Button>
               </>
             )}
             {c.status === "sent" && (
@@ -94,7 +99,7 @@ function Detail() {
 
       {c.status !== "draft" && (
         <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="Managers" value={s.total} />
+          <Stat label="Recipients" value={s.total} />
           <Stat label="Acknowledged" value={`${s.acknowledgedPct}%`} hint={`${s.acknowledged} of ${s.total}`} />
           <Stat label="Shared with team" value={`${s.sharedPct}%`} hint={`${s.shared} of ${s.total}`} tone="accent" />
           <Stat label="Overdue" value={overdue.length} tone={overdue.length ? "warning" : "default"} />
@@ -117,6 +122,18 @@ function Detail() {
             </div>
           )}
           <AttachmentList cascadeId={c.id} orgId={org.org_id} />
+          {c.status === "draft" && (
+            <div className="border-t pt-4">
+              <h3 className="mb-1 text-base text-primary">Who gets it when you send</h3>
+              {members.isLoading ? (
+                <p className="text-sm text-muted-foreground">Loading…</p>
+              ) : willReceive.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nobody yet. Press Edit to choose who gets it.</p>
+              ) : (
+                <p className="text-sm text-muted-foreground">{willReceive.length} {willReceive.length === 1 ? "person" : "people"}: {willReceive.map((m) => m.full_name ?? m.email).join(", ")}</p>
+              )}
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="progress" className="mt-4 space-y-6">

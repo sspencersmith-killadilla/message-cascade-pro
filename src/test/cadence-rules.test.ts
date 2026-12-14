@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canSendCascades, isCascadeRecipientRole, isOverdue, completionStats, needsReminder, validateImport } from "@/lib/cadence";
+import { canSendCascades, isCascadeRecipientRole, resolveAudience, isOverdue, completionStats, needsReminder, validateImport } from "@/lib/cadence";
 
 const today = new Date("2026-10-12T12:00:00Z");
 
@@ -62,5 +62,25 @@ describe("admins who are also managers", () => {
     ]);
     expect(rows[0]!.role).toBe("admin");
     expect(rows[0]!.leads_team).toBe(true);
+  });
+});
+
+describe("who receives a cascade", () => {
+  const team = [
+    { id: "a", role: "manager" as const, department: "Parks" },
+    { id: "b", role: "manager" as const, department: "Finance" },
+    { id: "c", role: "member" as const, department: "Parks" },
+    { id: "d", role: "admin" as const, leads_team: true, department: "Finance" },
+    { id: "e", role: "owner" as const, department: null },
+  ];
+  const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
+  it("all managers by default", () => {
+    expect(ids(resolveAudience(team, {}))).toEqual(["a", "b", "d"]);
+  });
+  it("only managers in the chosen departments", () => {
+    expect(ids(resolveAudience(team, { departments: ["Parks"] }))).toEqual(["a"]);
+  });
+  it("exactly the people picked, whatever their role", () => {
+    expect(ids(resolveAudience(team, { memberIds: ["c", "e"], departments: ["Finance"] }))).toEqual(["c", "e"]);
   });
 });

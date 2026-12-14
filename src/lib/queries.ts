@@ -10,6 +10,7 @@ export interface CascadeRow {
   deadline: string | null;
   status: string;
   audience_departments: string[] | null;
+  audience_member_ids: string[] | null;
   ai_summary: unknown;
   ai_generated_at: string | null;
   sent_at: string | null;

@@ -84,7 +84,7 @@ function Shell() {
   const nav = [
     { to: "/app", label: "Dashboard", icon: LayoutDashboard, show: true, exact: true },
     { to: "/app/cascades", label: "Cascades", icon: Megaphone, show: admin },
-    { to: "/app/inbox", label: "My inbox", icon: Inbox, show: current?.role === "manager" || admin },
+    { to: "/app/inbox", label: "My inbox", icon: Inbox, show: true },
     { to: "/app/people", label: "People", icon: Users, show: admin },
     { to: "/app/settings", label: "Settings", icon: Settings, show: admin },
   ] as const;

@@ -1,0 +1,2 @@
+ALTER TABLE public.cascades ADD COLUMN IF NOT EXISTS audience_member_ids uuid[];
+COMMENT ON COLUMN public.cascades.audience_member_ids IS 'Hand-picked recipients (org_members ids). When set, overrides the manager/department audience.';

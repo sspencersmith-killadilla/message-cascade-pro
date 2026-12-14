@@ -32,7 +32,7 @@ function Dashboard() {
           <Stat label="Shared all-time" value={mine.length - todo.length} tone="accent" />
         </div>
         <div className="mt-6">
-          {isCascadeRecipientRole(org.role, org.leads_team) ? (
+          {isCascadeRecipientRole(org.role, org.leads_team) || mine.length > 0 ? (
             <Button asChild><Link to="/app/inbox">Open my inbox</Link></Button>
           ) : (
             <Empty title="Nothing to do here yet" text="Your managers share cascades with you directly. Admins can make you a manager on the People page." />

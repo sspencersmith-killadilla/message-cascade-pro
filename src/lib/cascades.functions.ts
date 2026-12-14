@@ -27,11 +27,20 @@ export const sendCascade = createServerFn({ method: "POST" })
     await assertAdmin(ctx, c.org_id);
     if (c.status !== "draft") throw new Error("This cascade was already sent");
 
-    let q = ctx.supabase.from("org_members").select("id, email, full_name, department").eq("org_id", c.org_id).or("role.eq.manager,and(leads_team.eq.true,role.in.(admin,owner))");
-    if (c.audience_departments && c.audience_departments.length > 0) q = q.in("department", c.audience_departments);
+    // Same rule as resolveAudience in cadence.ts: hand-picked people win,
+    // otherwise managers (optionally narrowed to departments).
+    let q = ctx.supabase.from("org_members").select("id, email, full_name, department").eq("org_id", c.org_id);
+    const picked: string[] = c.audience_member_ids ?? [];
+    if (picked.length > 0) q = q.in("id", picked);
+    else {
+      q = q.or("role.eq.manager,and(leads_team.eq.true,role.in.(admin,owner))");
+      if (c.audience_departments && c.audience_departments.length > 0) q = q.in("department", c.audience_departments);
+    }
     const { data: managers, error: mErr } = await q;
     if (mErr) throw new Error(mErr.message);
-    if (!managers || managers.length === 0) throw new Error("No managers match this audience. Add managers on the People page first.");
+    if (!managers || managers.length === 0) {
+      throw new Error(picked.length > 0 ? "None of the people you picked are still in the organization. Edit the draft and pick again." : "No managers match this audience. Add managers on the People page first.");
+    }
 
     const { error: rErr } = await ctx.supabase.from("cascade_recipients").insert(
       managers.map((m: { id: string }) => ({ cascade_id: c.id, org_id: c.org_id, member_id: m.id })),
