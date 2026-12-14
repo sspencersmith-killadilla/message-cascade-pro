@@ -9,7 +9,14 @@ import { Bar, Empty, PageHeader, Stat, StatusPill } from "@/components/ui-bits";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/app/")({
-  head: () => ({ meta: [{ title: "Dashboard — Cadence" }] }),
+  head: () => ({ meta: [
+    { title: "Dashboard — Cadence" },
+    { name: "description", content: "Monitor active Cadence cascades, team sharing progress, and incoming feedback." },
+    { property: "og:title", content: "Dashboard — Cadence" },
+    { property: "og:description", content: "Monitor cascade progress and incoming team feedback in Cadence." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Dashboard,
 });
 
@@ -56,7 +63,7 @@ function Dashboard() {
   const activity = sent
     .flatMap((c) => [
       ...c.cascade_recipients.filter((r) => r.shared_at).map((r) => ({ at: r.shared_at!, text: `${r.org_members?.full_name ?? r.org_members?.email} shared “${c.title}”`, id: c.id })),
-      ...c.cascade_responses.map((r) => ({ at: r.created_at, text: `${c.cascade_recipients.find((x) => x.member_id === r.member_id)?.org_members?.full_name ?? "A manager"} sent feedback on “${c.title}”`, id: c.id })),
+      ...c.cascade_responses.map((r) => ({ at: r.created_at, text: `${r.submitted_by ? "Owner recorded feedback for " : ""}${c.cascade_recipients.find((x) => x.member_id === r.member_id)?.org_members?.full_name ?? "A manager"}${r.submitted_by ? "" : " sent feedback"} on “${c.title}”`, id: c.id })),
     ])
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, 8);

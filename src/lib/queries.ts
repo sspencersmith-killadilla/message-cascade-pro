@@ -24,11 +24,11 @@ export interface CascadeRow {
     last_nudged_at: string | null;
     org_members: { full_name: string | null; email: string; department: string | null } | null;
   }[];
-  cascade_responses: { id: string; member_id: string; feedback: string; questions: string | null; created_at: string }[];
+  cascade_responses: { id: string; member_id: string; feedback: string; questions: string | null; created_at: string; submitted_by: string | null }[];
 }
 
 const SELECT =
-  "*, cascade_recipients(id, member_id, acknowledged_at, shared_at, share_method, last_nudged_at, org_members(full_name, email, department)), cascade_responses(id, member_id, feedback, questions, created_at)";
+  "*, cascade_recipients(id, member_id, acknowledged_at, shared_at, share_method, last_nudged_at, org_members(full_name, email, department)), cascade_responses(id, member_id, feedback, questions, created_at, submitted_by)";
 
 export const cascadesQuery = (orgId: string) =>
   queryOptions({

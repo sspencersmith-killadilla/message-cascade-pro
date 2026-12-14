@@ -11,7 +11,14 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/app/cascades/")({
-  head: () => ({ meta: [{ title: "Cascades — Cadence" }] }),
+  head: () => ({ meta: [
+    { title: "Cascades — Cadence" },
+    { name: "description", content: "Browse Cadence drafts, active cascades, and closed announcements." },
+    { property: "og:title", content: "Cascades — Cadence" },
+    { property: "og:description", content: "Browse your organization’s drafts, active cascades, and archive in Cadence." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: CascadeList,
 });
 

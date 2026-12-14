@@ -14,6 +14,11 @@ export function canSendCascades(role: OrgRole | null | undefined): boolean {
   return role === "owner" || role === "admin";
 }
 
+/** Only the organization owner may enter feedback on another recipient's behalf. */
+export function canSubmitFeedbackOnBehalf(role: OrgRole | null | undefined): boolean {
+  return role === "owner";
+}
+
 /** Only managers (and admins who also lead teams) receive cascades to pass on. */
 export function isCascadeRecipientRole(role: OrgRole, leadsTeam = false): boolean {
   return role === "manager" || ((role === "admin" || role === "owner") && leadsTeam);

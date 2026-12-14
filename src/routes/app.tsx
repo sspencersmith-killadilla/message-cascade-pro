@@ -14,7 +14,15 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/app")({
-  head: () => ({ meta: [{ title: "Cadence" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [
+    { title: "Organization workspace — Cadence" },
+    { name: "description", content: "Your private Cadence workspace for organizational cascade communications." },
+    { property: "og:title", content: "Organization workspace — Cadence" },
+    { property: "og:description", content: "Your organization’s private cascade communications workspace in Cadence." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+    { name: "robots", content: "noindex" },
+  ] }),
   component: AppLayout,
 });
 

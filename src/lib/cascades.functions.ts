@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { queueEmails, appUrl, type OutgoingEmail } from "./email.server";
 import { runAi, parseJson } from "./ai.server";
 import { joinLink } from "./join-link";
+import { canSubmitFeedbackOnBehalf } from "./cadence";
 
 type Ctx = { supabase: any; userId: string };
 
@@ -16,6 +17,36 @@ async function assertMember(ctx: Ctx, orgId: string) {
   const { data, error } = await ctx.supabase.rpc("is_org_member", { _org: orgId, _uid: ctx.userId });
   if (error || !data) throw new Error("Not a member of this organization");
 }
+
+/** Owner-only feedback entry; the RPC saves the response and audit entry atomically. */
+export const submitFeedbackOnBehalf = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({
+    response_id: z.string().uuid(),
+    cascade_id: z.string().uuid(),
+    member_id: z.string().uuid(),
+    feedback: z.string().trim().min(1).max(20000),
+    questions: z.string().trim().max(10000),
+  }).parse(i))
+  .handler(async ({ data, context }) => {
+    const ctx = context as unknown as Ctx;
+    const { data: cascade, error: cascadeError } = await ctx.supabase.from("cascades").select("org_id").eq("id", data.cascade_id).single();
+    if (cascadeError || !cascade) throw new Error("Cascade not found");
+    const { data: membership, error: membershipError } = await ctx.supabase.from("org_members")
+      .select("role").eq("org_id", cascade.org_id).eq("user_id", ctx.userId).single();
+    if (membershipError || !canSubmitFeedbackOnBehalf(membership?.role)) {
+      throw new Error("Only the organization owner can enter feedback on behalf of another person");
+    }
+    const { data: id, error } = await ctx.supabase.rpc("submit_feedback_on_behalf", {
+      _response_id: data.response_id,
+      _cascade_id: data.cascade_id,
+      _member_id: data.member_id,
+      _feedback: data.feedback,
+      _questions: data.questions,
+    });
+    if (error) throw new Error(error.message);
+    return { id: id as string };
+  });
 
 /** Sends a draft cascade: creates one recipient row per manager in the audience and queues emails. */
 export const sendCascade = createServerFn({ method: "POST" })

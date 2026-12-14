@@ -20,7 +20,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/app/people")({
-  head: () => ({ meta: [{ title: "People — Cadence" }] }),
+  head: () => ({ meta: [
+    { title: "People — Cadence" },
+    { name: "description", content: "Manage your Cadence organization’s people, team roles, and invitations." },
+    { property: "og:title", content: "People — Cadence" },
+    { property: "og:description", content: "Manage people and invitations for your organization in Cadence." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: People,
 });
 

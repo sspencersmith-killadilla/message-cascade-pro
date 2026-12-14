@@ -8,7 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentOrg } from "@/hooks/use-org";
 import { cascadeQuery, membersQuery, withResponded } from "@/lib/queries";
 import { sendWithRetry, withNetworkRetry } from "@/lib/send-retry";
-import { completionStats, isOverdue, statsByDepartment } from "@/lib/cadence";
+import { canSubmitFeedbackOnBehalf, completionStats, isOverdue, statsByDepartment } from "@/lib/cadence";
+import { OwnerFeedbackForm } from "@/components/owner-feedback-form";
 import { AudiencePicker, audienceFromCascade, audienceMembers, audienceToRow, type AudienceValue } from "@/components/audience-picker";
 import { nudgeRecipients, sendCascade, summarizeFeedback, type CascadeSummary } from "@/lib/cascades.functions";
 import { AttachmentList } from "@/components/attachment-list";
@@ -17,7 +18,14 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/app/cascades/$id")({
-  head: () => ({ meta: [{ title: "Cascade — Cadence" }] }),
+  head: () => ({ meta: [
+    { title: "Cascade — Cadence" },
+    { name: "description", content: "Read a Cadence cascade, track recipient progress, and record team feedback." },
+    { property: "og:title", content: "Cascade — Cadence" },
+    { property: "og:description", content: "Read a cascade, track progress, and record team feedback in Cadence." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Detail,
 });
 
@@ -189,6 +197,7 @@ function Detail() {
         </TabsContent>
 
         <TabsContent value="feedback" className="mt-4 space-y-6">
+          {c.status !== "draft" && canSubmitFeedbackOnBehalf(org.role) && <OwnerFeedbackForm key={c.id} cascade={c} />}
           <div className="rounded-xl border bg-card p-6 shadow-soft">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base text-primary">AI roll-up</h3>
@@ -224,6 +233,7 @@ function Detail() {
                 return (
                   <div key={r.id} className="rounded-xl border bg-card p-5 shadow-soft text-sm">
                     <div className="mb-2 text-xs text-muted-foreground">{who?.full_name ?? who?.email} · {who?.department ?? "—"} · {r.created_at.slice(0, 10)}</div>
+                    {r.submitted_by && <p className="mb-2 text-xs font-medium text-primary">Recorded by the organization owner on their behalf</p>}
                     <p className="whitespace-pre-wrap">{r.feedback}</p>
                     {r.questions && <p className="mt-2 whitespace-pre-wrap text-muted-foreground"><strong>Questions:</strong> {r.questions}</p>}
                   </div>

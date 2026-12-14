@@ -167,6 +167,7 @@ export type Database = {
           member_id: string
           org_id: string
           questions: string | null
+          submitted_by: string | null
         }
         ComputedFields: never
         Insert: {
@@ -177,6 +178,7 @@ export type Database = {
           member_id: string
           org_id: string
           questions?: string | null
+          submitted_by?: string | null
         }
         Update: {
           cascade_id?: string
@@ -186,6 +188,7 @@ export type Database = {
           member_id?: string
           org_id?: string
           questions?: string | null
+          submitted_by?: string | null
         }
         Relationships: [
           {
@@ -434,6 +437,16 @@ export type Database = {
       is_org_admin: { Args: { _org: string; _uid: string }; Returns: boolean }
       is_org_member: { Args: { _org: string; _uid: string }; Returns: boolean }
       my_member_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      submit_feedback_on_behalf: {
+        Args: {
+          _cascade_id: string
+          _feedback: string
+          _member_id: string
+          _questions?: string
+          _response_id: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       org_role: "owner" | "admin" | "manager" | "member"

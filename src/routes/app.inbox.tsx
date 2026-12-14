@@ -17,7 +17,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/app/inbox")({
-  head: () => ({ meta: [{ title: "My inbox — Cadence" }] }),
+  head: () => ({ meta: [
+    { title: "My inbox — Cadence" },
+    { name: "description", content: "Read your Cadence messages, mark them shared, and send team feedback." },
+    { property: "og:title", content: "My inbox — Cadence" },
+    { property: "og:description", content: "Your messages to share and team feedback in Cadence." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: InboxPage,
 });
 
@@ -134,6 +141,7 @@ function InboxItem({ c, r }: { c: CascadeRow; r: CascadeRow["cascade_recipients"
         <h3 className="text-base text-primary">Team feedback</h3>
         {myResponses.map((x) => (
           <div key={x.id} className="rounded-lg bg-secondary p-3 text-sm">
+            {x.submitted_by && <p className="mb-1 text-xs font-medium text-primary">Recorded by the organization owner on your behalf</p>}
             <p className="whitespace-pre-wrap">{x.feedback}</p>
             {x.questions && <p className="mt-1 text-muted-foreground">Questions: {x.questions}</p>}
           </div>

@@ -1,9 +1,16 @@
 import { describe, it, expect } from "vitest";
-import { canSendCascades, isCascadeRecipientRole, resolveAudience, isOverdue, completionStats, needsReminder, validateImport } from "@/lib/cadence";
+import { canSendCascades, canSubmitFeedbackOnBehalf, isCascadeRecipientRole, resolveAudience, isOverdue, completionStats, needsReminder, validateImport } from "@/lib/cadence";
 
 const today = new Date("2026-10-12T12:00:00Z");
 
 describe("cadence rules", () => {
+  it("allows the owner, but not other roles, to submit feedback for a manager", () => {
+    expect(canSubmitFeedbackOnBehalf("owner")).toBe(true);
+    expect(canSubmitFeedbackOnBehalf("admin")).toBe(false);
+    expect(canSubmitFeedbackOnBehalf("manager")).toBe(false);
+    expect(canSubmitFeedbackOnBehalf("member")).toBe(false);
+    expect(canSubmitFeedbackOnBehalf(null)).toBe(false);
+  });
   it("only owners and admins can send cascades", () => {
     expect(canSendCascades("owner")).toBe(true);
     expect(canSendCascades("admin")).toBe(true);
@@ -30,6 +37,13 @@ describe("cadence rules", () => {
     expect(s.respondedPct).toBe(25);
   });
 
+  it("recorded feedback counts as a response without marking the manager as shared", () => {
+    const stats = completionStats([{ acknowledged_at: null, shared_at: null, responded: true }]);
+    expect(stats.respondedPct).toBe(100);
+    expect(stats.sharedPct).toBe(0);
+    expect(stats.acknowledgedPct).toBe(0);
+  });
+
   it("reminds within the days-before window only once", () => {
     expect(needsReminder("2026-10-14", null, null, 2, today)).toBe(true);
     expect(needsReminder("2026-10-15", null, null, 2, today)).toBe(false);
@@ -41,9 +55,9 @@ describe("cadence rules", () => {
       { Name: "Ana", Email: "ana@x.org", "Manager Email": "" },
       { Name: "Ben", Email: "ben@x.org", "Manager Email": "ana@x.org" },
     ]);
-    expect(rows[0]!.role).toBe("manager");
-    expect(rows[1]!.role).toBe("member");
-    expect(validateImport([{ Name: "", Email: "bad" }])[0]!.errors).toContain("Invalid email");
+    expect(rows[0]?.role).toBe("manager");
+    expect(rows[1]?.role).toBe("member");
+    expect(validateImport([{ Name: "", Email: "bad" }])[0]?.errors).toContain("Invalid email");
   });
 });
 
@@ -60,8 +74,8 @@ describe("admins who are also managers", () => {
       { name: "Ava", email: "ava@x.org", role: "admin" },
       { name: "Ben", email: "ben@x.org", manager: "ava@x.org" },
     ]);
-    expect(rows[0]!.role).toBe("admin");
-    expect(rows[0]!.leads_team).toBe(true);
+    expect(rows[0]?.role).toBe("admin");
+    expect(rows[0]?.leads_team).toBe(true);
   });
 });
 

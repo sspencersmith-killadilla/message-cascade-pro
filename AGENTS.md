@@ -17,6 +17,7 @@
 - Every client call to a server function goes through `withNetworkRetry` (`sendCascade` through `sendWithRetry`) in `src/lib/send-retry.ts`. Why: a dropped connection must retry, not surface as "Failed to fetch" or create duplicate drafts.
 - Shareable sign-in links come from `joinLink` in `src/lib/join-link.ts` and point at `/join` (emailed one-time link, no password). Why: one place for the link used by the People page and invite emails.
 - Privileged/multi-row work (send, nudge, import, AI) goes through `src/lib/cascades.functions.ts` with `requireSupabaseAuth` and an admin check first. Why: browser cannot be trusted to create recipients or queue emails.
+- Owner-entered feedback uses an authenticated server function and an owner-checked transactional database RPC, with submission attribution and an audit entry; retry with the same response ID. Why: prevents impersonation, cross-org writes, partial audit records, and duplicate feedback on network retries.
 - All outgoing email goes through `queueEmails` in `src/lib/email.server.ts`: logs to `email_log`, then sends via the `cadence-notice` template (Lovable managed email). Why: one place for logging + delivery.
 - Daily reminders run from pg_cron calling `/api/public/hooks/cadence-reminders`, guarded by `authenticateCronRequest`.
 - PWA: `public/manifest.webmanifest` + `public/sw.js` (network-first pages, never caches server fns/api); registered in `__root.tsx` only outside iframes/preview hosts. Why: stale caches break the editor preview. Bump the cache name on breaking asset changes.

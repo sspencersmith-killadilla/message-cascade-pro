@@ -19,7 +19,14 @@ import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/app/cascades/new")({
   validateSearch: z.object({ id: z.string().uuid().optional() }),
-  head: () => ({ meta: [{ title: "New cascade — Cadence" }] }),
+  head: () => ({ meta: [
+    { title: "New cascade — Cadence" },
+    { name: "description", content: "Compose a Cadence cascade, choose recipients, and save or send your announcement." },
+    { property: "og:title", content: "New cascade — Cadence" },
+    { property: "og:description", content: "Write an announcement and choose its audience in Cadence." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Editor,
 });
 

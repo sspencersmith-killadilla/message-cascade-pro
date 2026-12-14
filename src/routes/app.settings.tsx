@@ -10,7 +10,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/app/settings")({
-  head: () => ({ meta: [{ title: "Settings — Cadence" }] }),
+  head: () => ({ meta: [
+    { title: "Settings — Cadence" },
+    { name: "description", content: "Manage Cadence organization settings, reminder timing, and records exports." },
+    { property: "og:title", content: "Settings — Cadence" },
+    { property: "og:description", content: "Manage reminders, organization details, and records exports in Cadence." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: SettingsPage,
 });
 
