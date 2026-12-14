@@ -23,6 +23,7 @@ export type Database = {
           id: string
           org_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -58,6 +59,7 @@ export type Database = {
           id: string
           org_id: string
         }
+        ComputedFields: never
         Insert: {
           cascade_id: string
           created_at?: string
@@ -105,6 +107,7 @@ export type Database = {
           share_method: string | null
           shared_at: string | null
         }
+        ComputedFields: never
         Insert: {
           acknowledged_at?: string | null
           cascade_id: string
@@ -165,6 +168,7 @@ export type Database = {
           org_id: string
           questions: string | null
         }
+        ComputedFields: never
         Insert: {
           cascade_id: string
           created_at?: string
@@ -220,10 +224,11 @@ export type Database = {
           org_id: string
           sent_at: string | null
           status: string
-          talking_points: Json
+          talking_points: NonNullable<Json>
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ai_generated_at?: string | null
           ai_summary?: Json | null
@@ -236,7 +241,7 @@ export type Database = {
           org_id: string
           sent_at?: string | null
           status?: string
-          talking_points?: Json
+          talking_points?: NonNullable<Json>
           title: string
           updated_at?: string
         }
@@ -252,7 +257,7 @@ export type Database = {
           org_id?: string
           sent_at?: string | null
           status?: string
-          talking_points?: Json
+          talking_points?: NonNullable<Json>
           title?: string
           updated_at?: string
         }
@@ -276,6 +281,7 @@ export type Database = {
           status: string
           to_email: string
         }
+        ComputedFields: never
         Insert: {
           cascade_id?: string | null
           created_at?: string
@@ -326,6 +332,7 @@ export type Database = {
           title: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           department?: string | null
@@ -372,6 +379,7 @@ export type Database = {
           name: string
           reminder_days_before: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -395,6 +403,7 @@ export type Database = {
           full_name: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -414,14 +423,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      claim_my_invites: { Args: never; Returns: number }
+      claim_my_invites: { Args: Record<PropertyKey, never>; Returns: number }
       create_organization: {
         Args: { _full_name: string; _name: string }
         Returns: string
       }
       is_org_admin: { Args: { _org: string; _uid: string }; Returns: boolean }
       is_org_member: { Args: { _org: string; _uid: string }; Returns: boolean }
-      my_member_ids: { Args: never; Returns: string[] }
+      my_member_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
     }
     Enums: {
       org_role: "owner" | "admin" | "manager" | "member"
