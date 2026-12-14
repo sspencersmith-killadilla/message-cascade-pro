@@ -31,16 +31,21 @@ export const sendCascade = createServerFn({ method: "POST" })
     // Same rule as resolveAudience in cadence.ts: hand-picked people win,
     // otherwise managers (optionally narrowed to departments).
     let q = ctx.supabase.from("org_members").select("id, email, full_name, department").eq("org_id", c.org_id);
-    const picked: string[] = c.audience_member_ids ?? [];
-    if (picked.length > 0) q = q.in("id", picked);
-    else {
+    // null = not used; an empty list means "nobody chosen yet", never "everybody".
+    const picked: string[] | null = c.audience_member_ids ?? null;
+    const depts: string[] | null = c.audience_departments ?? null;
+    if (picked) {
+      if (picked.length === 0) throw new Error("Pick at least one person before sending.");
+      q = q.in("id", picked);
+    } else {
+      if (depts && depts.length === 0) throw new Error("Choose at least one department before sending.");
       q = q.or("role.eq.manager,and(leads_team.eq.true,role.in.(admin,owner))");
-      if (c.audience_departments && c.audience_departments.length > 0) q = q.in("department", c.audience_departments);
+      if (depts) q = q.in("department", depts);
     }
     const { data: managers, error: mErr } = await q;
     if (mErr) throw new Error(mErr.message);
     if (!managers || managers.length === 0) {
-      throw new Error(picked.length > 0 ? "None of the people you picked are still in the organization. Edit the draft and pick again." : "No managers match this audience. Add managers on the People page first.");
+      throw new Error(picked ? "None of the people you picked are still in the organization. Edit the draft and pick again." : "No managers match this audience. Add managers on the People page first.");
     }
 
     const { error: rErr } = await ctx.supabase.from("cascade_recipients").insert(

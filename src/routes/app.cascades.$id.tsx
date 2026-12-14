@@ -1,14 +1,15 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, Archive, BellRing, Pencil, Send, Sparkles, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentOrg } from "@/hooks/use-org";
 import { cascadeQuery, membersQuery, withResponded } from "@/lib/queries";
 import { sendWithRetry, withNetworkRetry } from "@/lib/send-retry";
-import { completionStats, isOverdue, resolveAudience, statsByDepartment } from "@/lib/cadence";
+import { completionStats, isOverdue, statsByDepartment } from "@/lib/cadence";
+import { AudiencePicker, audienceFromCascade, audienceMembers, audienceToRow, type AudienceValue } from "@/components/audience-picker";
 import { nudgeRecipients, sendCascade, summarizeFeedback, type CascadeSummary } from "@/lib/cascades.functions";
 import { AttachmentList } from "@/components/attachment-list";
 import { Bar, Empty, PageHeader, Stat, StatusPill } from "@/components/ui-bits";
@@ -31,6 +32,20 @@ function Detail() {
   const send = useServerFn(sendCascade);
   const summarize = useServerFn(summarizeFeedback);
   const [busy, setBusy] = useState<string | null>(null);
+  // Draft only: who gets it can be changed right here; each change is saved straight away.
+  const [aud, setAud] = useState<AudienceValue | null>(null);
+  const saving = useRef<Promise<unknown>>(Promise.resolve());
+  useEffect(() => {
+    if (c && aud === null) setAud(audienceFromCascade(c));
+  }, [c, aud]);
+  function changeAudience(v: AudienceValue) {
+    setAud(v);
+    saving.current = saving.current.then(async () => {
+      const { error } = await supabase.from("cascades").update(audienceToRow(v)).eq("id", id);
+      if (error) toast.error(`Couldn't save who gets it: ${error.message}`);
+      else qc.invalidateQueries({ queryKey: ["cascade", id] });
+    });
+  }
 
   if (isLoading) return <p className="text-muted-foreground">Loading…</p>;
   if (!c) return <Empty title="Cascade not found" action={<Button asChild variant="outline"><Link to="/app/cascades">Back</Link></Button>} />;
@@ -40,9 +55,11 @@ function Detail() {
   const depts = statsByDepartment(recips);
   const overdue = recips.filter((r) => isOverdue(c.deadline, r.shared_at));
   const summary = c.ai_summary as CascadeSummary | null;
-  const picked = c.audience_member_ids?.length ?? 0;
-  const audienceLabel = picked ? `${picked} picked ${picked === 1 ? "person" : "people"}` : c.audience_departments?.length ? c.audience_departments.join(", ") : "All managers";
-  const willReceive = c.status === "draft" ? resolveAudience(members.data ?? [], { memberIds: c.audience_member_ids, departments: c.audience_departments }) : [];
+  const current = aud ?? audienceFromCascade(c);
+  const audienceLabel = c.status !== "draft"
+    ? (c.audience_member_ids?.length ? "Picked people" : c.audience_departments?.length ? c.audience_departments.join(", ") : "All managers")
+    : current.mode === "people" ? "People you pick" : current.mode === "depts" ? "Chosen departments" : "All managers";
+  const willReceive = c.status === "draft" ? audienceMembers(members.data ?? [], current) : [];
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["cascade", id] });
     qc.invalidateQueries({ queryKey: ["cascades"] });
@@ -73,7 +90,7 @@ function Detail() {
             {c.status === "draft" && (
               <>
                 <Button variant="outline" asChild><Link to="/app/cascades/new" search={{ id: c.id }}><Pencil /> Edit</Link></Button>
-                <Button disabled={!!busy || (members.isSuccess && willReceive.length === 0)} onClick={() => run("send", async () => { const r = await sendWithRetry(() => send({ data: { cascade_id: c.id } })); toast.success(r.recipients == null ? "Sent" : `Sent to ${r.recipients} ${r.recipients === 1 ? "person" : "people"}`); })}><Send /> {busy === "send" ? "Sending…" : "Send"}</Button>
+                <Button disabled={!!busy || (members.isSuccess && willReceive.length === 0)} onClick={() => run("send", async () => { await saving.current; const r = await sendWithRetry(() => send({ data: { cascade_id: c.id } })); toast.success(r.recipients == null ? "Sent" : `Sent to ${r.recipients} ${r.recipients === 1 ? "person" : "people"}`); })}><Send /> {busy === "send" ? "Sending…" : "Send"}</Button>
               </>
             )}
             {c.status === "sent" && (
@@ -125,12 +142,11 @@ function Detail() {
           {c.status === "draft" && (
             <div className="border-t pt-4">
               <h3 className="mb-1 text-base text-primary">Who gets it when you send</h3>
+              <p className="mb-3 text-sm text-muted-foreground">Choose here, then press Send. Your choice is saved with the draft.</p>
               {members.isLoading ? (
                 <p className="text-sm text-muted-foreground">Loading…</p>
-              ) : willReceive.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nobody yet. Press Edit to choose who gets it.</p>
               ) : (
-                <p className="text-sm text-muted-foreground">{willReceive.length} {willReceive.length === 1 ? "person" : "people"}: {willReceive.map((m) => m.full_name ?? m.email).join(", ")}</p>
+                <div className="max-w-md"><AudiencePicker members={members.data ?? []} value={current} onChange={changeAudience} name="draft-audience" /></div>
               )}
             </div>
           )}
