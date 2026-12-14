@@ -33,7 +33,7 @@ function Guide() {
       <Step n={4} title="Write a cascade">
         <p>Go to <strong>Cascades → New cascade</strong>. Add a title, the main message, talking points, any attachments, and a <strong>share-by date</strong>.</p>
         <p>Use <strong>Plain-language rewrite</strong> to simplify the message, and <strong>Draft talking points</strong> to have AI suggest bullet points you can edit.</p>
-        <p>Choose the audience: <strong>all managers</strong> or <strong>specific departments</strong>. Then <strong>Save draft</strong> or <strong>Send</strong>.</p>
+        <p>Choose who gets it: <strong>all managers</strong>, <strong>managers in chosen departments</strong>, or <strong>people you pick</strong> by name (anyone in your organization). Then <strong>Save draft</strong> or <strong>Send</strong>. A saved draft can be sent later: open it, change who gets it right on the draft if you like, and press <strong>Send</strong>.</p>
       </Step>
       <Step n={5} title="Track progress">
         <p>Open the cascade to see how many managers have acknowledged it, shared it and replied, overall and by department. Late managers are flagged in red.</p>
