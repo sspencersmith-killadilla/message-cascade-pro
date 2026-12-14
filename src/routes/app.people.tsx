@@ -3,11 +3,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Download, Search, Trash2, Upload, UserPlus } from "lucide-react";
+import { Download, Link2, Search, Trash2, Upload, UserPlus } from "lucide-react";
 import Papa from "papaparse";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentOrg } from "@/hooks/use-org";
 import { membersQuery } from "@/lib/queries";
+import { joinLink } from "@/lib/join-link";
 import { isCascadeRecipientRole, validateImport, type ValidatedRow } from "@/lib/cadence";
 import { importPeople } from "@/lib/cascades.functions";
 import { PageHeader, StatusPill } from "@/components/ui-bits";
@@ -98,6 +99,14 @@ function People() {
         subtitle={`${members.length} people · ${members.filter((m) => isCascadeRecipientRole(m.role, m.leads_team)).length} managers`}
         actions={
           <>
+            <Button
+              variant="ghost"
+              onClick={async () => {
+                const link = joinLink(org.organizations?.name);
+                try { await navigator.clipboard.writeText(link); toast.success("Sign-in link copied. Paste it into an email or chat."); }
+                catch { window.prompt("Copy this sign-in link", link); }
+              }}
+            ><Link2 /> Copy sign-in link</Button>
             <Button variant="ghost" onClick={() => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([TEMPLATE], { type: "text/csv" })); a.download = "cadence-org-chart.csv"; a.click(); }}><Download /> Template</Button>
             <Button variant="outline" asChild>
               <label className="cursor-pointer"><Upload /> Import spreadsheet<input type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ""; }} /></label>

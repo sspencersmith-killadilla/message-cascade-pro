@@ -48,7 +48,7 @@ function Guide() {
 
       <h2 className="pt-4 text-sm font-semibold uppercase tracking-wide text-primary">For managers</h2>
       <Step n={1} title="Join">
-        <p>When you're invited, sign up with the <strong>same email address</strong> the invite went to. You'll join your organization automatically.</p>
+        <p>When you're invited, open the link and enter the <strong>same email address</strong> the invite went to. Cadence emails you a one-click sign-in link, so you don't need a password. You'll join your organization automatically.</p>
       </Step>
       <Step n={2} title="Open your inbox">
         <p>Go to <strong>Inbox</strong>. New cascades appear under <strong>Open</strong> with their share-by date. Click <strong>Got it</strong> to let the sender know you've read it.</p>

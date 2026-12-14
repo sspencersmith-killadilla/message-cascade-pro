@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { queueEmails, appUrl, type OutgoingEmail } from "./email.server";
 import { runAi, parseJson } from "./ai.server";
+import { joinLink } from "./join-link";
 
 type Ctx = { supabase: any; userId: string };
 
@@ -140,7 +141,7 @@ export const importPeople = createServerFn({ method: "POST" })
         to: r.email,
         kind: "invite" as const,
         subject: `You're invited to ${org?.name ?? "your organization"} on Cadence`,
-        text: `Sign up with this email to join: ${appUrl("/login")}`,
+        text: `Open the link and enter this email address to sign in. No password needed. ${joinLink(org?.name)}`,
       })),
     );
     // link anyone who already has an account

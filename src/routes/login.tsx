@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -105,7 +105,7 @@ function Login() {
             {mode === "signin" ? "Create one" : "Sign in"}
           </button>
         </p>
-        <p className="mt-2 text-center text-xs text-muted-foreground">Invited by your organization? Sign up with the email they used.</p>
+        <p className="mt-2 text-center text-xs text-muted-foreground">Invited by your organization? <Link to="/join" className="font-medium text-highlight hover:underline">Get a sign-in link by email</Link>, no password needed.</p>
       </div>
     </div>
   );
