@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { withNetworkRetry } from "@/lib/send-retry";
 import { useDraft } from "@/hooks/use-draft";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -184,11 +185,11 @@ function AdminView({ cascade, recs, onSimulate, onNudge }: { cascade: Cascade; r
   async function summarize() {
     setLoading(true);
     try {
-      const res = await runSummary({ data: {
+      const res = await withNetworkRetry(() => runSummary({ data: {
         title: cascade.title.slice(0, 200),
         message: cascade.message.slice(0, 4000),
         responses: responses.slice(0, 12).map((r) => ({ department: (r.department ?? "—").slice(0, 60), feedback: (r.feedback ?? "").slice(0, 1000) || "(no comment)", questions: r.questions ? r.questions.slice(0, 500) : undefined })),
-      } });
+      } }));
       if (res.error || !res.summary) { toast.error(res.error ?? "Summary failed"); return; }
       setSummary(res.summary);
       setSummaryFor(responses.length);

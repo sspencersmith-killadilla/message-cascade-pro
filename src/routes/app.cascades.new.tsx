@@ -1,5 +1,5 @@
 import { isCascadeRecipientRole, resolveAudience } from "@/lib/cadence";
-import { sendWithRetry } from "@/lib/send-retry";
+import { sendWithRetry, withNetworkRetry } from "@/lib/send-retry";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -134,7 +134,7 @@ function Editor() {
   async function rewrite() {
     setBusy("rewrite");
     try {
-      const r = await aiRewrite({ data: { org_id: org.org_id, message } });
+      const r = await withNetworkRetry(() => aiRewrite({ data: { org_id: org.org_id, message } }));
       setMessage(r.message);
       toast.success("Rewritten in plain language");
     } catch (e) {
@@ -146,7 +146,7 @@ function Editor() {
   async function genPoints() {
     setBusy("points");
     try {
-      const r = await aiPoints({ data: { org_id: org.org_id, title, message } });
+      const r = await withNetworkRetry(() => aiPoints({ data: { org_id: org.org_id, title, message } }));
       setPoints(r.points);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "AI failed");

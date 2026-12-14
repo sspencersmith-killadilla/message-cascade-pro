@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { withNetworkRetry } from "@/lib/send-retry";
 import { useServerFn } from "@tanstack/react-start";
 import { Paperclip } from "lucide-react";
 import { toast } from "sonner";
@@ -17,7 +18,7 @@ export function AttachmentList({ cascadeId, orgId }: { cascadeId: string; orgId:
           className="inline-flex items-center gap-2 rounded-md border bg-secondary px-3 py-1.5 text-sm hover:border-highlight"
           onClick={async () => {
             try {
-              const { url } = await getUrl({ data: { org_id: orgId, path: f.file_path } });
+              const { url } = await withNetworkRetry(() => getUrl({ data: { org_id: orgId, path: f.file_path } }));
               window.open(url, "_blank", "noopener");
             } catch (e) {
               toast.error(e instanceof Error ? e.message : "Couldn't open file");

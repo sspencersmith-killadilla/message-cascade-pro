@@ -7,7 +7,7 @@ import { ArrowLeft, Archive, BellRing, Pencil, Send, Sparkles, Trash2 } from "lu
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentOrg } from "@/hooks/use-org";
 import { cascadeQuery, membersQuery, withResponded } from "@/lib/queries";
-import { sendWithRetry } from "@/lib/send-retry";
+import { sendWithRetry, withNetworkRetry } from "@/lib/send-retry";
 import { completionStats, isOverdue, resolveAudience, statsByDepartment } from "@/lib/cadence";
 import { nudgeRecipients, sendCascade, summarizeFeedback, type CascadeSummary } from "@/lib/cascades.functions";
 import { AttachmentList } from "@/components/attachment-list";
@@ -78,7 +78,7 @@ function Detail() {
             )}
             {c.status === "sent" && (
               <>
-                <Button variant="outline" disabled={!!busy || s.shared === s.total} onClick={() => run("nudge", async () => { const r = await nudge({ data: { cascade_id: c.id } }); toast.success(`Nudged ${r.nudged} managers`); })}><BellRing /> Nudge all pending</Button>
+                <Button variant="outline" disabled={!!busy || s.shared === s.total} onClick={() => run("nudge", async () => { const r = await withNetworkRetry(() => nudge({ data: { cascade_id: c.id } })); toast.success(`Nudged ${r.nudged} managers`); })}><BellRing /> Nudge all pending</Button>
                 <Button variant="ghost" disabled={!!busy} onClick={() => run("close", async () => { const { error } = await supabase.from("cascades").update({ status: "closed" }).eq("id", c.id); if (error) throw error; }, "Cascade closed")}><Archive /> Close</Button>
               </>
             )}
@@ -164,7 +164,7 @@ function Detail() {
                     {r.responded && <span className="text-xs text-accent">Replied</span>}
                     <StatusPill status={status} />
                     {!r.shared_at && c.status === "sent" && (
-                      <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => run("n" + r.id, async () => { await nudge({ data: { cascade_id: c.id, recipient_ids: [r.id] } }); }, "Nudge sent")}><BellRing /></Button>
+                      <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => run("n" + r.id, async () => { await withNetworkRetry(() => nudge({ data: { cascade_id: c.id, recipient_ids: [r.id] } })); }, "Nudge sent")}><BellRing /></Button>
                     )}
                   </div>
                 );
@@ -176,7 +176,7 @@ function Detail() {
           <div className="rounded-xl border bg-card p-6 shadow-soft">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base text-primary">AI roll-up</h3>
-              <Button size="sm" variant="outline" disabled={!!busy || c.cascade_responses.length === 0} onClick={() => run("sum", () => summarize({ data: { cascade_id: c.id } }), "Summary updated")}>
+              <Button size="sm" variant="outline" disabled={!!busy || c.cascade_responses.length === 0} onClick={() => run("sum", () => withNetworkRetry(() => summarize({ data: { cascade_id: c.id } })), "Summary updated")}>
                 <Sparkles /> {busy === "sum" ? "Summarizing…" : summary ? "Refresh summary" : "Summarize feedback"}
               </Button>
             </div>

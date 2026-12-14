@@ -14,7 +14,8 @@
 - Org roles live in `org_members.role` (owner/admin/manager/member), never on profiles; invites are `org_members` rows with `user_id` null, claimed by email on signup or via `claim_my_invites()`. Why: avoids privilege escalation and a separate invite table.
 - Pure business rules (overdue, reminders, completion %, import validation) live in `src/lib/cadence.ts` with tests in `src/test/cadence-rules.test.ts`. Why: shared by UI, server functions and the cron route.
 - A cascade's audience is stored on the cascade row (departments or hand-picked member ids) and resolved at send time; `resolveAudience` in `src/lib/cadence.ts` is the rule and `sendCascade` must mirror it. Why: drafts can be sent later and the server, not the browser, decides who receives.
-- Client calls to `sendCascade` go through `sendWithRetry` (`src/lib/send-retry.ts`). Why: a dropped connection must retry, not surface as "Failed to fetch" or create duplicate drafts.
+- Every client call to a server function goes through `withNetworkRetry` (`sendCascade` through `sendWithRetry`) in `src/lib/send-retry.ts`. Why: a dropped connection must retry, not surface as "Failed to fetch" or create duplicate drafts.
+- Shareable sign-in links come from `joinLink` in `src/lib/join-link.ts` and point at `/join` (emailed one-time link, no password). Why: one place for the link used by the People page and invite emails.
 - Privileged/multi-row work (send, nudge, import, AI) goes through `src/lib/cascades.functions.ts` with `requireSupabaseAuth` and an admin check first. Why: browser cannot be trusted to create recipients or queue emails.
 - All outgoing email goes through `queueEmails` in `src/lib/email.server.ts`: logs to `email_log`, then sends via the `cadence-notice` template (Lovable managed email). Why: one place for logging + delivery.
 - Daily reminders run from pg_cron calling `/api/public/hooks/cadence-reminders`, guarded by `authenticateCronRequest`.

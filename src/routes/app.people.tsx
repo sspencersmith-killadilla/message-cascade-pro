@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentOrg } from "@/hooks/use-org";
 import { membersQuery } from "@/lib/queries";
 import { joinLink } from "@/lib/join-link";
+import { withNetworkRetry } from "@/lib/send-retry";
 import { isCascadeRecipientRole, validateImport, type ValidatedRow } from "@/lib/cadence";
 import { importPeople } from "@/lib/cascades.functions";
 import { PageHeader, StatusPill } from "@/components/ui-bits";
@@ -55,12 +56,12 @@ function People() {
     const good = preview.filter((r) => r.errors.length === 0);
     setBusy(true);
     try {
-      const r = await doImport({
+      const r = await withNetworkRetry(() => doImport({
         data: {
           org_id: org.org_id,
           rows: good.map((g) => ({ full_name: g.full_name, email: g.email, title: g.title, department: g.department, manager_email: g.manager_email, role: g.role === "owner" ? "admin" : g.role, leads_team: g.leads_team ?? false })),
         },
-      });
+      }));
       toast.success(`Imported ${r.imported} people · ${r.invited} invites queued`);
       setPreview(null);
       refresh();
@@ -150,7 +151,7 @@ function People() {
             ))}
           </tbody>
         </table>
-        <p className="border-t px-4 py-2 text-xs text-muted-foreground">Green = joined, amber = invited. Managers receive cascades; admins send them.</p>
+        <p className="border-t px-4 py-2 text-xs text-muted-foreground">Green = joined, amber = invited. Managers receive cascades, along with anyone an admin picks; admins send them.</p>
       </div>
 
       <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
@@ -199,7 +200,7 @@ function AddPerson({ open, onClose, onDone, managers }: { open: boolean; onClose
     e.preventDefault();
     setBusy(true);
     try {
-      await doImport({ data: { org_id: org.org_id, rows: [{ ...f, manager_email: f.manager_email === "none" ? "" : f.manager_email }] } });
+      await withNetworkRetry(() => doImport({ data: { org_id: org.org_id, rows: [{ ...f, manager_email: f.manager_email === "none" ? "" : f.manager_email }] } }));
       toast.success("Person added and invited");
       setF({ ...f, full_name: "", email: "", title: "" });
       onDone();
